@@ -1,0 +1,182 @@
+<!--
+POS Daily Reports Dashboard (HTML + CSS + JavaScript)
+No frameworks required. Stores data in localStorage.
+Features:
+- Add report entries (date, cash, digital, profit)
+- Edit / delete entries
+- Totals auto-updated based on filters
+- Simple table-based display with export and print options
+- Fully responsive layout with basic modern UI styling
+
+How to use:
+Open this file in a browser (e.g. Chrome or Edge).
+All data is saved in localStorage.
+--><!DOCTYPE html><html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>POS Daily Reports Dashboard</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f4f4;
+      margin: 0;
+      padding: 20px;
+    }
+    .container {
+      max-width: 900px;
+      margin: auto;
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    h1, h2 {
+      text-align: center;
+      color: #333;
+    }
+    form, .filters, .summary, table {
+      margin-bottom: 20px;
+      width: 100%;
+    }
+    input, button {
+      padding: 8px;
+      margin-bottom: 8px;
+      width: 100%;
+    }
+    button {
+      cursor: pointer;
+      background-color: #007bff;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+    }
+    button.secondary {
+      background-color: #6c757d;
+    }
+    button.danger {
+      background-color: #dc3545;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 8px;
+      border-bottom: 1px solid #ddd;
+    }
+    th {
+      background-color: #f0f0f0;
+    }
+    .totals {
+      display: flex;
+      justify-content: space-between;
+      font-size: 1.1em;
+      font-weight: bold;
+    }
+    .actions button {
+      width: auto;
+      padding: 6px;
+      margin-right: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>POS Daily Reports</h1><!-- Entry Form -->
+<form id="entryForm">
+  <h2>Add / Edit Entry</h2>
+  <input type="date" id="date" required />
+  <input type="number" id="cash" placeholder="Cash Total" />
+  <input type="number" id="digital" placeholder="Digital Total" />
+  <input type="number" id="profit" placeholder="Profit" />
+  <button id="submitBtn" type="submit">Add Entry</button>
+</form>
+
+<!-- Filters -->
+<div class="filters">
+  <h2>Filter by Date</h2>
+  <input type="date" id="fromDate" placeholder="From" />
+  <input type="date" id="toDate" placeholder="To" />
+  <button onclick="resetFilters()" class="secondary">Reset Filters</button>
+  <button onclick="exportCSV()">Export CSV</button>
+  <button onclick="window.print()" class="secondary">Print</button>
+</div>
+
+<!-- Summary -->
+<div class="summary">
+  <div class="totals">
+    <span>Cash: $<span id="totalCash">0.00</span></span>
+    <span>Digital: $<span id="totalDigital">0.00</span></span>
+    <span>Profit: $<span id="totalProfit">0.00</span></span>
+  </div>
+</div>
+
+<!-- Entries Table -->
+<table id="entriesTable">
+  <thead>
+    <tr>
+      <th>Date</th>
+      <th>Cash</th>
+      <th>Digital</th>
+      <th>Profit</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+  </div>  <script>
+    const LS_KEY = 'pos_entries_html';
+    let entries = JSON.parse(localStorage.getItem(LS_KEY)) || [];
+    let editId = null;
+
+    const entryForm = document.getElementById('entryForm');
+    const dateInput = document.getElementById('date');
+    const cashInput = document.getElementById('cash');
+    const digitalInput = document.getElementById('digital');
+    const profitInput = document.getElementById('profit');
+    const submitBtn = document.getElementById('submitBtn');
+    const entriesTable = document.querySelector('#entriesTable tbody');
+    const totalCashEl = document.getElementById('totalCash');
+    const totalDigitalEl = document.getElementById('totalDigital');
+    const totalProfitEl = document.getElementById('totalProfit');
+    const fromDateEl = document.getElementById('fromDate');
+    const toDateEl = document.getElementById('toDate');
+
+    function saveEntries() {
+      localStorage.setItem(LS_KEY, JSON.stringify(entries));
+    }
+
+    function renderEntries() {
+      const from = fromDateEl.value;
+      const to = toDateEl.value;
+      const filtered = entries.filter((e) => {
+        if (from && e.date < from) return false;
+        if (to && e.date > to) return false;
+        return true;
+      });
+
+      // Totals
+      let totalCash = 0, totalDigital = 0, totalProfit = 0;
+      filtered.forEach(e => {
+        totalCash += Number(e.cash || 0);
+        totalDigital += Number(e.digital || 0);
+        totalProfit += Number(e.profit || 0);
+      });
+
+      totalCashEl.textContent = totalCash.toFixed(2);
+      totalDigitalEl.textContent = totalDigital.toFixed(2);
+      totalProfitEl.textContent = totalProfit.toFixed(2);
+
+      // Render table
+      entriesTable.innerHTML = '';
+      filtered.forEach(e => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${e.date}</td>
+          <td>${e.cash}</td>
+          <td>${e.digital}</td>
+          <td>${e.profit}</td>
+          <td class="actions">
+           
